@@ -83,6 +83,11 @@
     color: #9aa3ab;
     font-variant-numeric: tabular-nums;
   }
+  .credits { margin: 4px 0 22px; }
+  .credits .role { font-size: 11px; letter-spacing: .3em; color: #9aa3ab; margin-top: 22px; }
+  .credits .name { font-size: clamp(30px, 5vw, 44px); font-weight: 700; letter-spacing: .05em; line-height: 1.35; }
+  .credits .name-sub { font-size: clamp(19px, 3vw, 25px); font-weight: 700; letter-spacing: .05em; line-height: 1.35; }
+  .credits .copy { font-size: 13px; letter-spacing: .2em; color: #9aa3ab; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -149,7 +154,17 @@
     </ul>
 
     <h2>開発とライセンス</h2>
-    <p>34OS は個人（共同）プロジェクト。仕様と設計の決定は作者（ねこみみ）と共同開発者（白鳳）が行い、実装は AI アシスタントの Muse が担当している。ライセンス: 34OS 本体は WTFPL（コピーレフト条項付き）。改変版を配布する場合は、同じ条件で公開すること。©MximizR/Nekomimi</p>
+    <p>34OS は個人（共同）プロジェクト。仕様と設計の決定は作者と共同開発者が行い、実装は AI アシスタントの Muse が担当している。</p>
+    <div class="credits">
+      <p class="role">作者</p>
+      <p class="name">ねこみみ</p>
+      <p class="role">共同開発</p>
+      <p class="name">白鳳</p>
+      <p class="copy">©h4kuh0</p>
+      <p class="role">実装</p>
+      <p class="name-sub">Muse</p>
+    </div>
+    <p>ライセンス: 34OS 本体は WTFPL（コピーレフト条項付き）。改変版を配布する場合は、同じ条件で公開すること。©MximizR/Nekomimi</p>
   </main>
   <footer>
     34OS Hachiroku-Rail — v2.2「TopNumber」、2026年12月25日
