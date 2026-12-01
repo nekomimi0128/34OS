@@ -112,7 +112,7 @@ This is a personal project, but contributors are welcome. Especially wanted:
 
 The workflow is fork → Pull Request. Even without code, questions and bug reports via Issues are welcome.
 
-License: 34OS itself is WTFPL (with a copyleft clause). If you distribute a modified version, publish it under the same terms. ©MximizR/Nekomimi
+License: 34OS itself is WTFPL (with a copyleft clause). If you distribute a modified version, publish it under the same terms. ©MximizR/Nekomimi/sdsmyg
 
 > Contributors welcome! Especially looking for: English localization, real-hardware test reports, and ISO size reduction. Fork & PR. License: WTFPL (copyleft variant) — if you distribute a modified version, publish it under the same terms.
 

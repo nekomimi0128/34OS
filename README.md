@@ -115,7 +115,7 @@ v2.1e 以降は Secure Boot に対応しているため、有効にしたまま�
 
 進め方は fork → Pull Request で。コードでなくても、Issue での相談・バグ報告だけでも歓迎する。
 
-ライセンス：34OS 本体は WTFPL（コピーレフト条項付き）。改変版を配布する場合は、同じ条件で公開すること。©MximizR/Nekomimi
+ライセンス：34OS 本体は WTFPL（コピーレフト条項付き）。改変版を配布する場合は、同じ条件で公開すること。©MximizR/Nekomimi/sdsmyg
 
 > Contributors welcome! Especially looking for: English localization, real-hardware test reports, and ISO size reduction. Fork & PR. License: WTFPL (copyleft variant) — if you distribute a modified version, publish it under the same terms.
 
