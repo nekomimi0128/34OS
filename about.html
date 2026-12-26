@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>34OS — 超軽量 Linux ディストリビューション</title>
-<meta name="description" content="34OS は Ubuntu 24.04 ベースの超軽量 Linux ディストリビューション。古い PC 向け。現在のプレビューは v2.1e、v2.2「TopNumber」は 2026年12月25日 リリース。">
+<meta name="description" content="34OS は Ubuntu 24.04 ベースの超軽量 Linux ディストリビューション。古い PC 向け。正式版 v2.2「TopNumber」は 2026年12月25日 20:34に公開。ISOは約613MiB。">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -100,8 +100,8 @@
     <h1>34OS</h1>
     <p class="tagline">It's very hyper ultra super mega light-weight OS — バカ軽いOSを目指して作っている、個人専用の Linux ディストリビューション。名前の由来は「サンヨン = 3・4」。</p>
 
-    <h2>リリースカウントダウン</h2>
-    <p>初の製品名付きリリース <strong>v2.2「TopNumber」</strong>（34OS Hachiroku-Rail TopNumber）は <strong>2026年12月25日 20:34</strong> リリース予定。</p>
+    <h2>リリース</h2>
+    <p>初の製品名付きリリース v2.2「TopNumber」（34OS Hachiroku-Rail TopNumber）は、2026年12月25日 20:34に公開しました。</p>
     <p class="countdown" id="countdown"></p>
 
     <h2>34OSとは</h2>
@@ -109,7 +109,7 @@
     <ul>
       <li>土台: Ubuntu 24.04 LTS（debootstrap 最小構成）</li>
       <li>シェル: bash / パッケージ管理: apt</li>
-      <li>GUI: Xorg + Fluxbox（標準セッション）、Firefox（Mozilla公式 .deb — snap は使わない）、PCManFM、sakura ターミナル</li>
+      <li>GUI: Xorg + Astro（標準セッション。Fluxboxは <code>~/.34os-fluxbox</code> フラグ起動のみ）、Firefox（Mozilla公式 .deb — snap は使わない）、PCManFM、sakura ターミナル</li>
       <li>日本語入力: fcitx5 + Mozc 標準搭載</li>
       <li>インストーラ: <code>install34</code> でライブセッションから HDD/SSD へインストール — 全消し／デュアルブート、UEFI／BIOS 両対応</li>
       <li>起動メディア: Rufus（DD モード）または Ventoy。v2.1e 以降は Secure Boot に対応しているため、有効にしたまま起動できる（Microsoft 署名済み shim と署名済み GRUB を使用）。v2.1d 以前では Secure Boot の無効化が必要</li>
@@ -118,7 +118,7 @@
 
     <h2>独自コマンド</h2>
     <table>
-      <tr><th><code>gogui</code></th><td>GUI（標準は Fluxbox、<code>~/.34os-astro</code> がある場合は Astro）を起動する</td></tr>
+      <tr><th><code>gogui</code></th><td>GUI（標準は Astro、<code>~/.34os-fluxbox</code> がある場合は Fluxbox）を起動する</td></tr>
       <tr><th><code>gocli</code></th><td>GUIを落としてCLIに戻る</td></tr>
       <tr><th><code>browser</code></th><td>ブラウザを開く</td></tr>
       <tr><th><code>img</code></th><td>画像を表示する（feh）</td></tr>
@@ -129,10 +129,10 @@
     <p>日常コマンドは厳選して表に出す方針（<code>cd / ls / cat / man / nano / history / sudo / apt / help …</code>）。システム内部が使うコマンドは消さない（消すと起動や apt が壊れるため）。「見せない」のは PATH の制御で実現する。</p>
 
     <h2>ASTRO</h2>
-    <p>Astro は 34OS の独自 UI。自作の X11 ウィンドウマネージャ <code>34os-wm</code>（C 言語）が、パネル・メニュー・デスクトップまでを1つのプログラムで担う。見た目はチャコール地に白の線画で、プロジェクトの壁紙と同じ世界観。現在のプレビュー版では Fluxbox と同梱されており、<code>~/.34os-astro</code> フラグファイルを作ると試せる。Astro が標準セッションになるリリースが v2.2「TopNumber」。</p>
+    <p>Astro は 34OS の独自 UI。自作の X11 ウィンドウマネージャ <code>34os-wm</code>（C 言語）が、パネル・メニュー・デスクトップまでを1つのプログラムで担う。見た目はチャコール地に白の線画で、プロジェクトの壁紙と同じ世界観。v2.2「TopNumber」からは Astro が標準セッションになり、Fluxbox は <code>~/.34os-fluxbox</code> フラグファイルを作った場合に起動する形で残してある。</p>
 
     <h2>ステータス</h2>
-    <p>開発中。最新の開発版は <strong>v2.1e</strong>（プレビュー版。Secure Boot 対応。GitHub Releases の Latest）。標準セッションは Fluxbox で、独自 UI「Astro」は同梱して試験中。2.1x 系統は実機テストを繰り返して仕上げており、バグのなくなった最終の 2.1x ビルドをそのまま、初の製品名付きリリース <strong>v2.2「TopNumber」</strong>（34OS Hachiroku-Rail TopNumber）として <strong>2026年12月25日</strong> に正式リリースする予定。</p>
+    <p>正式版 v2.2「TopNumber」を2026年12月25日 20:34に公開した。ISOは 34os-v2.1ab.iso（643,100,672バイト、約613.31MiB）で、開発版v2.1abをそのままv2.2としたもの。標準セッションは独自UI「Astro」で、Fluxboxはフラグ起動のみ。SHA-256: aab937076295258d00d885abac4129b8a31e5068a9486fb8f8e455e7321d9db1</p>
     <p>バージョン表記について: 末尾のアルファベット（b, c, d…）は「同じバージョンの修正差分」を表す記号で、新しいバージョンではない。無印が初版（暗黙の a）で、修正のたびに b, c, d… と進む。たとえば v2.1 → v2.1b → v2.1c → v2.1d → v2.1e は、すべて v2.1 の修正差分である。数字が上がったときだけが新バージョンになる。</p>
 
     <h2>ダウンロード</h2>
@@ -148,7 +148,7 @@
       <li>GitHub: <a href="https://github.com/nekomimi0128/34OS">github.com/nekomimi0128/34OS</a></li>
       <li>ダウンロード: <a href="https://github.com/nekomimi0128/34OS/releases">GitHub Releases</a></li>
       <li>Wiki: <a href="https://github.com/nekomimi0128/34OS/wiki">github.com/nekomimi0128/34OS/wiki</a></li>
-      <li>YouTube: <a href="https://www.youtube.com/@34OS-Official">@34OS-Official</a> — v2.2「TopNumber」ティザーPVは <a href="https://www.youtube.com/watch?v=q21xNTwIuQs">YouTube で公開中</a></li>
+      <li>YouTube: <a href="https://www.youtube.com/@34OS-Official">@34OS-Official</a> — v2.2「TopNumber」PVは <a href="https://youtu.be/5keeXwMKGBg">https://youtu.be/5keeXwMKGBg</a> で公開中</li>
       <li>Discord: <a href="https://discord.gg/5y7y4GfqCc">34OS 公式サーバー</a></li>
       <li>トップページ: <a href="index.html">34OS</a></li>
       <li>English: <a href="en.html">34OS (English)</a></li>

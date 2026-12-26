@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>34OS — an ultra-lightweight Linux distribution</title>
-<meta name="description" content="34OS is an ultra-lightweight Linux distribution based on Ubuntu 24.04, built for old PCs. Current preview: v2.1e. v2.2 “TopNumber” arrives December 25, 2026.">
+<meta name="description" content="34OS is an ultra-lightweight Linux distribution based on Ubuntu 24.04, built for old PCs. v2.2 “TopNumber” was released on December 25, 2026. The ISO is about 613 MiB.">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -125,11 +125,11 @@
     <p class="tagline">It's very hyper ultra super mega light-weight OS — an ultra-lightweight Linux distribution based on Ubuntu 24.04, built to run comfortably on old, low-spec PCs.</p>
 
     <h2>WHAT IS 34OS?</h2>
-    <p>34OS is a personal Linux distribution that aims to be lighter than Puppy Linux while keeping the everyday command-line feel of Ubuntu — GNU coreutils, bash and apt. The live ISO is about 750 MB and boots from USB. The weight is saved not by removing commands, but by trimming locales, documentation and firmware, and compressing the file system with SquashFS. It has been tested on real hardware as old as a first-generation Core i5 laptop (dynabook).</p>
+    <p>34OS is a personal Linux distribution that aims to be lighter than Puppy Linux while keeping the everyday command-line feel of Ubuntu — GNU coreutils, bash and apt. The live ISO is about 613 MiB and boots from USB. The weight is saved not by removing commands, but by trimming locales, documentation and firmware, and compressing the file system with SquashFS. It has been tested on real hardware as old as a first-generation Core i5 laptop (dynabook).</p>
     <ul>
       <li>Base: Ubuntu 24.04 LTS (minimal debootstrap)</li>
       <li>Shell: bash / Package management: apt</li>
-      <li>GUI: Xorg + Fluxbox (standard session), Firefox (official Mozilla .deb — no snap), PCManFM, sakura terminal</li>
+      <li>GUI: Xorg + Astro (standard session; Fluxbox starts only with the <code>~/.34os-fluxbox</code> flag file), Firefox (official Mozilla .deb — no snap), PCManFM, sakura terminal</li>
       <li>Installer: <code>install34</code> installs from the live session to HDD/SSD — full wipe or dual boot, UEFI and BIOS</li>
       <li>Boot media: Rufus (DD mode) or Ventoy. Secure Boot is supported (signed shim and GRUB), so it can stay enabled</li>
       <li>Live session login: user <code>user</code> / password <code>live</code></li>
@@ -137,7 +137,7 @@
 
     <h2>CUSTOM COMMANDS</h2>
     <table>
-      <tr><th><code>gogui</code></th><td>Start the GUI (Fluxbox, or Astro if the <code>~/.34os-astro</code> flag file exists)</td></tr>
+      <tr><th><code>gogui</code></th><td>Start the GUI (Astro by default, or Fluxbox if the <code>~/.34os-fluxbox</code> flag file exists)</td></tr>
       <tr><th><code>gocli</code></th><td>Stop the GUI and return to the CLI</td></tr>
       <tr><th><code>browser</code></th><td>Open the browser (Firefox)</td></tr>
       <tr><th><code>img</code></th><td>Display an image (feh)</td></tr>
@@ -148,10 +148,10 @@
     <p>Everyday commands are a curated set shown up front (<code>cd / ls / cat / man / nano / sudo / apt / help …</code>). Commands used internally by the system are not deleted — that would break booting and apt — they are simply kept out of the default PATH.</p>
 
     <h2>ASTRO</h2>
-    <p>Astro is 34OS's own user interface under development: a custom X11 window manager (<code>34os-wm</code>) written in C, which also provides the panel, the menu and the desktop in a single program. Its look is flat white line art on charcoal — the project's own wallpapers use the same style. In the current preview builds Astro ships alongside Fluxbox and can be tried by creating a <code>~/.34os-astro</code> flag file. The release in which Astro becomes the standard session is v2.2 “TopNumber”.</p>
+    <p>Astro is 34OS's own user interface: a custom X11 window manager (<code>34os-wm</code>) written in C, which also provides the panel, the menu and the desktop in a single program. Its look is flat white line art on charcoal — the project's own wallpapers use the same style. Since v2.2 “TopNumber”, Astro is the standard session. Fluxbox remains available and starts only when the <code>~/.34os-fluxbox</code> flag file exists.</p>
 
     <h2>STATUS</h2>
-    <p>Under active development. The latest development build is <strong>v2.1e</strong> (preview, with Secure Boot support); the Latest release on GitHub Releases is v2.1d. The 2.1x series is being hardened on real hardware; the final, bug-free 2.1x build will be promoted as-is to the first branded release, <strong>v2.2 “TopNumber”</strong> (34OS Hachiroku-Rail TopNumber), scheduled for <strong>December 25, 2026</strong>.</p>
+    <p>The first branded release, v2.2 “TopNumber” (34OS Hachiroku-Rail TopNumber), was released on December 25, 2026 at 20:34 JST. The ISO is 34os-v2.1ab.iso (643,100,672 bytes, about 613.31 MiB) — the final 2.1x development build, promoted as-is to v2.2. Astro is the standard session; Fluxbox starts only with the flag file. SHA-256: aab937076295258d00d885abac4129b8a31e5068a9486fb8f8e455e7321d9db1</p>
     <p>About version letters: a trailing letter (b, c, d…) marks a fix release of the same version, not a new version — v2.1 → v2.1b → v2.1c → v2.1d → v2.1e are all revisions of v2.1. Only a change in the numbers is a new version.</p>
 
     <h2>DOWNLOAD</h2>
@@ -167,7 +167,7 @@
       <li>GitHub: <a href="https://github.com/nekomimi0128/34OS">github.com/nekomimi0128/34OS</a></li>
       <li>Downloads: <a href="https://github.com/nekomimi0128/34OS/releases">GitHub Releases</a></li>
       <li>Wiki: <a href="https://github.com/nekomimi0128/34OS/wiki">github.com/nekomimi0128/34OS/wiki</a> (Japanese)</li>
-      <li>YouTube: <a href="https://www.youtube.com/@34OS-Official">@34OS-Official</a> — the v2.2 “TopNumber” teaser PV is <a href="https://www.youtube.com/watch?v=q21xNTwIuQs">on YouTube</a></li>
+      <li>YouTube: <a href="https://www.youtube.com/@34OS-Official">@34OS-Official</a> — the v2.2 “TopNumber” release PV is on YouTube: <a href="https://youtu.be/5keeXwMKGBg">https://youtu.be/5keeXwMKGBg</a></li>
       <li>Discord: <a href="https://discord.gg/5y7y4GfqCc">Official 34OS server</a></li>
       <li>Japanese top page: <a href="index.html">34OS (Japanese)</a></li>
       <li>Japanese overview: <a href="about.html">34OS overview (Japanese)</a></li>
