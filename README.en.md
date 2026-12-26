@@ -47,6 +47,8 @@ The weight is saved not by removing commands, but by trimming locales, documenta
 3. Boot from USB. Secure Boot can stay enabled
 4. Run the installer from the live desktop to install to HDD or SSD
 
+Live session login: username `user`, password `live`.
+
 Do not remove the USB stick during a live session until you shut down. Removing it brings up the stop screen. That is by design.
 
 ## Requirements
