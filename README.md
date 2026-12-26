@@ -9,8 +9,7 @@
 
 ![Astroデスクトップ](docs/screenshot-astro.png)
 
-**v2.2「TopNumber」は2026年12月25日 20:34に正式リリース予定。**
-それまでの開発版は [GitHub Releases](https://github.com/nekomimi0128/34OS/releases) で公開している（最新ISO付きは v2.1q、608MiB）。
+**v2.2「TopNumber」は2026年12月25日 20:34に公開しました。** ISOは613.31MiB（34os-v2.1ab.iso）です。ダウンロード: https://github.com/nekomimi0128/34OS/releases/tag/v2.2 公開直後、窓の杜ダイジェストニュース（2026年12月25日）の一番上に掲載されました: https://forest.watch.impress.co.jp/docs/digest/2168311.html
 
 ## 34OSにしかないもの
 
@@ -19,7 +18,7 @@
 - **エラーは日本語** — コマンドが無い、表舞台に無い、タイプミスの候補まで日本語で出す
 - **34man** — manページを早見表形式で読む独自マニュアル
 - **自作デスクトップ「Astro」** — 自作ウィンドウマネージャ。左端のアイコン列と日本語ラベル、蒸気機関車の壁紙。Fluxboxはフラグ起動で残してある
-- **612MiB級で全部入り** — Firefox、自作タイプライター、電卓、書庫、設定アプリ、Mozc日本語入力まで入れてこのサイズ
+- **613.31MiBで全部入り** — Firefox、自作タイプライター、電卓、書庫、設定アプリ、Mozc日本語入力まで入れてこのサイズ
 
 ![停止画面](docs/screenshot-bsod.png)
 
@@ -28,7 +27,7 @@
 | 項目 | 内容 |
 |---|---|
 | 土台 | Ubuntu 24.04 LTS（debootstrap最小構成） |
-| ISOサイズ | 608MiB（v2.1q）。v2.1nでは562MiBまで切り詰めた |
+| ISOサイズ | 613.31MiB（v2.2、ISOファイルは34os-v2.1ab.iso）。v2.1nでは562MiBまで切り詰めた |
 | GUI / CLI | 両対応。`gogui` でGUI、`gocli` でCLIに戻る |
 | インストール | 通常／CLIのみ／GUIのみの3形態。インストール後はインストーラーが自分を消す |
 | ブート | UEFI／BIOS両対応。Secure Boot有効のまま起動可能（Microsoft署名済みshimと署名済みGRUB） |
@@ -87,7 +86,7 @@ mkdir / rm / mv / cp / grep ...
 
 ## ステータス
 
-2.1x系統は実機テストを繰り返して仕上げており、バグのなくなった最終の2.1xビルドをそのまま、初の製品名付きリリース **v2.2「TopNumber」**（34OS Hachiroku-Rail TopNumber）として **2026年12月25日 20:34** に正式リリースする予定。
+初の製品名付きリリース **v2.2「TopNumber」**（34OS Hachiroku-Rail TopNumber）を **2026年12月25日 20:34** に公開した。2.1x系統を実機テストで仕上げた最終ビルドv2.1abを、そのままv2.2としたもので、標準セッションは独自UI「Astro」、Fluxboxは ~/.34os-fluxbox フラグ起動のみ。
 
 これまでの経緯：
 
@@ -101,7 +100,8 @@ mkdir / rm / mv / cp / grep ...
 - **v2.1h〜v2.1m**: 停止画面の検出強化、AstroのUSB警告修正、軽量化で675MiB、GUIのみ形態の修正
 - **v2.1n**: 設定アプリ新設、停止画面5種、562MiBまで軽量化
 - **v2.1o〜v2.1q**: linux-firmware明示導入、自作タイプライター同梱、インストール後にインストーラーが消えるよう修正
-- **v2.2「TopNumber」**: 2026年12月25日 20:34予定
+- **v2.1r〜v2.1ab**: 実機テストを繰り返して仕上げ。直接書き込んだUSBで起動できない機種への対策（GPT登録とEFIパーティションのFAT16化）、通常ユーザーでインストーラー install34 を起動できるよう権限と内部PATHを修正
+- **v2.2「TopNumber」**: 2026年12月25日 20:34に公開
 
 各版の詳細は [Releases](https://github.com/nekomimi0128/34OS/releases) にある。ISOが残っていない版は記録のみ公開している。
 
@@ -113,7 +113,6 @@ mkdir / rm / mv / cp / grep ...
 
 ## ロードマップ
 
-- **v2.2「TopNumber」**（2026年12月25日 20:34）: Astro標準の正式リリース
 - **i386版**: v2.2公開後に作成
 - **持ち運びエディション（2go）**: 正式リリース後の第1弾候補
 - その先: 自宅サーバーへのインストール、DWServiceでのリモート運用
