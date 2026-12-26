@@ -9,8 +9,9 @@ The name comes from "Sanyon = 3 · 4".
 
 ![Astro desktop](docs/screenshot-astro.png)
 
-**v2.2 "TopNumber" is scheduled for release on December 25, 2026 at 20:34 JST.**
-Development builds are available on [GitHub Releases](https://github.com/nekomimi0128/34OS/releases). The latest build with an ISO attached is v2.1q (608 MiB).
+v2.2 "TopNumber" was released on December 25, 2026. The ISO is 613.31 MiB.
+Download: https://github.com/nekomimi0128/34OS/releases/tag/v2.2
+It was featured at the top of the December 25 digest on Mado no Mori (Forest Watch, Impress): https://forest.watch.impress.co.jp/docs/digest/2168311.html
 
 ## What only 34OS has
 
@@ -19,7 +20,7 @@ Development builds are available on [GitHub Releases](https://github.com/nekomim
 - **Errors in Japanese** — missing commands, back-stage commands, and typo suggestions are all explained in Japanese
 - **34man** — a custom manual reader that shows man pages as a quick-reference sheet
 - **Astro, a custom desktop** — an in-house window manager with a column of icons and Japanese labels on the left and a steam locomotive wallpaper. Fluxbox is still available behind a flag
-- **Everything included at around 612 MiB** — Firefox, a custom typewriter, a calculator, an archive tool, a settings app, and Mozc Japanese input, all in this size
+- **Everything included at 613.31 MiB** — Firefox, a custom typewriter, a calculator, an archive tool, a settings app, and Mozc Japanese input, all in this size
 
 ![Stop screen](docs/screenshot-bsod.png)
 
@@ -27,8 +28,9 @@ Development builds are available on [GitHub Releases](https://github.com/nekomim
 
 | Item | Details |
 |---|---|
-| Base | Ubuntu 24.04 LTS (minimal debootstrap) |
-| ISO size | 608 MiB (v2.1q). v2.1n was trimmed down to 562 MiB |
+| Base | Ubuntu 24.04 (noble) minbase, created with debootstrap |
+| ISO size | 613.31 MiB (v2.2, ISO file 34os-v2.1ab.iso) |
+| GUI | Astro, a window manager built for 34OS, is the standard session. Fluxbox is included and can be started with a flag |
 | GUI / CLI | Both supported. `gogui` starts the GUI, `gocli` returns to the CLI |
 | Installation | Three forms: normal, CLI-only, and GUI-only. The installer removes itself after installation |
 | Boot | UEFI and BIOS. Boots with Secure Boot left enabled (Microsoft-signed shim and signed GRUB) |
@@ -86,7 +88,11 @@ Commands used internally by the system are not deleted, because deleting them wo
 
 ## Status
 
-The 2.1x series is being hardened through repeated real-hardware tests. The final 2.1x build with no blocking bugs will be promoted as-is to the first branded release, **v2.2 "TopNumber"** (34OS Hachiroku-Rail TopNumber), scheduled for **December 25, 2026 at 20:34 JST**.
+v2.2 "TopNumber" is out (December 25, 2026). The ISO is 613.31 MiB.
+Download: https://github.com/nekomimi0128/34OS/releases/tag/v2.2
+It was featured at the top of the December 25 digest on Mado no Mori (Forest Watch, Impress): https://forest.watch.impress.co.jp/docs/digest/2168311.html
+
+The first branded release, **v2.2 "TopNumber"** (34OS Hachiroku-Rail TopNumber), is the final 2.1x development build (v2.1ab) promoted as-is. Astro is the standard session; Fluxbox starts only with the `~/.34os-fluxbox` flag file.
 
 History so far:
 
@@ -100,7 +106,7 @@ History so far:
 - **v2.1h to v2.1m**: stronger stop-screen detection, Astro USB warning fix, slimming to 675 MiB, GUI-only form fix
 - **v2.1n**: new settings app, five stop-screen types, slimmed to 562 MiB
 - **v2.1o to v2.1q**: explicit linux-firmware installation, custom typewriter bundled, installer removes itself after installation
-- **v2.2 "TopNumber"**: scheduled for December 25, 2026 at 20:34 JST
+- **v2.2 "TopNumber"**: released December 25, 2026 at 20:34 JST
 
 Details for each version are on [Releases](https://github.com/nekomimi0128/34OS/releases). Versions whose ISO no longer exists are published as records only.
 
@@ -112,7 +118,6 @@ For the numbers, x is a generational change or a compatibility-breaking change, 
 
 ## Roadmap
 
-- **v2.2 "TopNumber"** (December 25, 2026 at 20:34 JST): the official release with Astro as the standard desktop
 - **i386 edition**: after the v2.2 release
 - **Portable edition (2go)**: the first candidate after the official release
 - Further ahead: installation on a home server, remote operation via DWService
@@ -128,7 +133,7 @@ This is a personal project, but contributors are welcome. Especially wanted:
 
 - **Real-hardware tests**: reports from booting and installing on your own PC. The machine model helps
 - **An English locale**: currently Japanese only, and English is left to volunteers by policy
-- **Lightening**: reducing the ISO size. Cutting drivers breaks real hardware, so judging what can be cut is the challenge
+- **Lightening**: reducing the ISO size (v2.2 is 613.31 MiB). Cutting drivers breaks real hardware, so judging what can be cut is the challenge
 
 The workflow is fork, then Pull Request. Questions and bug reports in Issues are welcome too.
 
