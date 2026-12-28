@@ -60,7 +60,7 @@ Do not remove the USB stick during a live session until you shut down. Removing 
 ## Known issues
 
 - On some machines, removing the USB stick may not bring up the stop screen (being worked on)
-- Some Wi-Fi dongles may be missing firmware (being worked on)
+- On machines with Intel Wi-Fi, the firmware files are in the ISO but the links directly under /lib/firmware/ that the kernel looks for are missing, so the Wi-Fi device may not be recognized (the links will be restored in the next release). As a workaround, copying the matching iwlwifi-*.ucode.zst from /lib/firmware/intel/iwlwifi/ directly under /lib/firmware/ and reloading iwlwifi made the device recognized as Wi-Fi hardware on a Let's note CF-S8 (iwlwifi-5000-5.ucode.zst); SSID listing and connection are still being confirmed. Some Wi-Fi dongles may also be missing firmware (being worked on)
 - NTP may not run, so the clock may need to be set by hand (being worked on)
 
 Please report bugs in [Issues](https://github.com/nekomimi0128/34OS/issues). The machine model helps a lot.
