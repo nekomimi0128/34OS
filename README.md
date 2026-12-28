@@ -122,7 +122,7 @@ mkdir / rm / mv / cp / grep ...
 ## ビルド
 
 Ubuntu 24.04上でdebootstrap / squashfs-tools / grub / xorrisoを使ってISOを生成する。
-版ごとのビルドスクリプト（`build-v2.1q.sh` など）がリポジトリにある。
+版ごとのビルドスクリプトは `build/` にある（例: `build/build-v2.1s-ci.sh`）。壁紙とPlymouthテーマは `assets/`、Astro等のソースは `v21/`。記録のみだった旧版の再ビルドはGitHub Actionsの `rebuild-record-only` ワークフローで行う。
 
 ## 協力者募集（PR歓迎）
 

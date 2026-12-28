@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=34OS
+Description=34OS boot splash (charcoal / white line art)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/34os
+ScriptFile=/usr/share/plymouth/themes/34os/34os.script

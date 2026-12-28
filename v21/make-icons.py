@@ -12,6 +12,7 @@ Motifs (same apps as the start menu):
     terminal.png  screen with ">_"        (ターミナル / sakura)
     writer.png    document with lines     (タイプライター / AbiWord)
     calc.png      body, display, key grid (電卓 / galculator)
+    installer.png down arrow into a tray (インストーラー / install34)
 
 Output: ./icons/<name>.png next to this script.
 Usage:  python3 make-icons.py
@@ -103,6 +104,34 @@ def calc():
     return img
 
 
+def installer():
+    img, d = canvas()
+    # Down arrow into an open tray: "install to disk".
+    d.line([(96, 22), (96, 108)], fill=WHITE, width=W)
+    d.line([(58, 74), (96, 112), (134, 74)], fill=WHITE, width=W,
+           joint="curve")
+    d.line([(30, 134), (30, 166), (162, 166), (162, 134)],
+           fill=WHITE, width=W, joint="curve")
+    return img
+
+
+def settings():
+    img, d = canvas()
+    # Gear: ring, hub and eight spokes (white line art).
+    import math
+    cx = cy = 96
+    for i in range(8):
+        a = i * math.pi / 4
+        d.line([(cx + math.cos(a) * 52, cy + math.sin(a) * 52),
+                (cx + math.cos(a) * 76, cy + math.sin(a) * 76)],
+               fill=WHITE, width=14)
+    d.ellipse([cx - 56, cy - 56, cx + 56, cy + 56],
+              outline=WHITE, width=W)
+    d.ellipse([cx - 20, cy - 20, cx + 20, cy + 20],
+              outline=WHITE, width=W)
+    return img
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     save(firefox(), "firefox.png")
@@ -110,6 +139,8 @@ def main():
     save(terminal(), "terminal.png")
     save(writer(), "writer.png")
     save(calc(), "calc.png")
+    save(installer(), "installer.png")
+    save(settings(), "settings.png")
 
 
 if __name__ == "__main__":

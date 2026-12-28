@@ -96,6 +96,7 @@ typedef struct Client {
     int saved_x, saved_y, saved_w, saved_h; /* pre-maximise/fullscreen */
     int min_w, min_h;    /* from WM_NORMAL_HINTS, 0 = unset       */
     Bool iconic;         /* minimised                             */
+    int ignore_unmap;    /* UnmapNotify count from our own reparent */
     Bool maximized;
     Bool fullscreen;
     Bool is_dialog;
@@ -112,7 +113,7 @@ enum Action {
     ACT_SUB_WALLPAPER, ACT_WALLPAPER_DIR,
     ACT_WP_LOCO, ACT_WP_MOON, ACT_WP_LIGHT,
     ACT_SUB_KYOKAN, ACT_HOTSPOT_ON, ACT_HOTSPOT_OFF,
-    ACT_WORKSPACES, ACT_SETTINGS,
+    ACT_WORKSPACES, ACT_SETTINGS, ACT_INSTALLER,
     ACT_TO_CLI, ACT_REBOOT, ACT_POWEROFF
 };
 
@@ -155,6 +156,7 @@ static Client *clients = NULL;     /* managed windows              */
 static Client *focused = NULL;
 
 static Bool running = True;
+static void on_sigterm(int sig) { (void)sig; running = False; }
 
 /* Drag state (move / resize), all in root coordinates. */
 static struct {
@@ -262,6 +264,19 @@ static void spawn(const char *const argv[])
         _exit(0);
     }
     if (pid > 0) waitpid(pid, NULL, 0);
+}
+
+/* v2.1f: Print key takes a screenshot with scrot, the same file
+ * name the Fluxbox session uses. The %% escapes leave the
+ * strftime pattern (%Y%m%d-%H%M%S) for scrot itself to expand. */
+static void take_screenshot(void)
+{
+    const char *home = getenv("HOME");
+    char path[512];
+    const char *const cmd[] = { "/usr/bin/scrot", path, NULL };
+    snprintf(path, sizeof path, "%s/Pictures/screenshot-%%Y%%m%%d-%%H%%M%%S.png",
+             home ? home : "/home/user");
+    spawn(cmd);
 }
 
 /* Read a small text file fully; returns malloc'd string or NULL. */
@@ -497,8 +512,45 @@ static void draw_desktop(void);
 /* Show the wallpaper on the root window. With Imlib2 the PNG is
  * scaled to fill the screen; without it the desktop is plain
  * charcoal (the build for the real image enables Imlib2). */
+static char current_wallpaper[128] = "steam-locomotive.png";
+static time_t wallpaper_mtime = 0;
+
+static void wallpaper_pref_path(char *out, size_t sz)
+{
+    const char *home = getenv("HOME");
+    snprintf(out, sz, "%s/.34os-wallpaper", home ? home : "/home/user");
+}
+
+/* Read ~/.34os-wallpaper (written by the settings app and by
+ * the wallpaper menu); returns True when it changed. */
+static Bool read_wallpaper_pref(void)
+{
+    char path[512], name[128];
+    struct stat st;
+    wallpaper_pref_path(path, sizeof path);
+    if (stat(path, &st) != 0 || st.st_mtime == wallpaper_mtime)
+        return False;
+    wallpaper_mtime = st.st_mtime;
+    FILE *f = fopen(path, "r");
+    if (!f || !fgets(name, sizeof name, f)) {
+        if (f) fclose(f);
+        return False;
+    }
+    fclose(f);
+    name[strcspn(name, "\r\n")] = '\0';
+    if (!*name || strchr(name, '/') ||
+        strcmp(name, current_wallpaper) == 0)
+        return False;
+    snprintf(current_wallpaper, sizeof current_wallpaper, "%s", name);
+    return True;
+}
+
 static void set_wallpaper(const char *path)
 {
+    const char *base = strrchr(path, '/');
+    if (base)
+        snprintf(current_wallpaper, sizeof current_wallpaper,
+                 "%s", base + 1);
 #ifdef HAVE_IMLIB2
     Imlib_Image img = imlib_load_image(path);
     if (img) {
@@ -533,7 +585,7 @@ static void set_wallpaper(const char *path)
 /* Menu definitions and actions                                        */
 /* ------------------------------------------------------------------ */
 
-static const MenuItem main_menu[] = {
+static const MenuItem main_menu_all[] = {
     { "Firefox",      ACT_BROWSER,       False },
     { "書庫",         ACT_FILES,         False },
     { "ターミナル",   ACT_TERMINAL,      False },
@@ -544,11 +596,17 @@ static const MenuItem main_menu[] = {
     { "共感通信",     ACT_SUB_KYOKAN,    True  },
     { "作業場",       ACT_WORKSPACES,    False },
     { "設定",         ACT_SETTINGS,      False },
+    { "インストーラー", ACT_INSTALLER,     False },
     { "CLIに戻る",    ACT_TO_CLI,        False },
     { "再起動",       ACT_REBOOT,        False },
     { "シャットダウン", ACT_POWEROFF,    False },
 };
-#define MAIN_MENU_COUNT (sizeof main_menu / sizeof main_menu[0])
+#define MAIN_MENU_ALL_COUNT (sizeof main_menu_all / sizeof main_menu_all[0])
+/* Filtered at startup by init_launchers() (defined with the
+ * desktop icon column below): entries whose program is not
+ * installed are dropped. */
+static MenuItem main_menu[MAIN_MENU_ALL_COUNT];
+static int main_menu_count = 0;
 
 static const MenuItem wallpaper_menu[] = {
     { "加速する動輪", ACT_WP_LOCO,  False },
@@ -582,11 +640,12 @@ static void action_workspaces(void)
     /* TODO(v2.1+): workspace switcher. Single workspace for now. */
 }
 
-/* 設定 (settings): no settings program exists yet. Placeholder so
- * the menu entry has a home when the settings UI is written. */
+/* 設定 (settings): native X11 settings window, no terminal
+ * needed so it also works in the GUI-only form. */
 static void action_settings(void)
 {
-    /* TODO(v2.1+): open the 34OS settings program. */
+    const char *const cmd[] = { "/usr/local/bin/34os-settings", NULL };
+    spawn(cmd);
 }
 
 /* CLIに戻る: leaving the WM ends the X session; the session script
@@ -614,21 +673,37 @@ static void run_action(enum Action a)
         const char *const cmd[] = { "/usr/bin/sakura", NULL };
         spawn(cmd); break; }
     case ACT_WRITER: {
-        const char *const cmd[] = { "/usr/bin/abiword", NULL };
+        const char *const cmd[] = { "/usr/local/bin/34os-typewriter", NULL };
         spawn(cmd); break; }
     case ACT_CALC: {
         const char *const cmd[] = { "/usr/bin/galculator", NULL };
+        spawn(cmd); break; }
+    case ACT_INSTALLER: {
+        /* install34 is a whiptail TUI; run it in sakura with sudo
+         * (the live user has passwordless sudo). */
+        const char *const cmd[] = { "/usr/bin/sakura", "-e",
+            "sudo", "/usr/local/bin/install34", NULL };
         spawn(cmd); break; }
     case ACT_WALLPAPER_DIR: {
         snprintf(pics, sizeof pics, "%s/Pictures", home ? home : "/home/user");
         const char *const cmd[] = { "/usr/bin/pcmanfm", pics, NULL };
         spawn(cmd); break; }
     case ACT_WP_LOCO:
-        set_wallpaper(WALLPAPER_DIR "/steam-locomotive.png"); break;
     case ACT_WP_MOON:
-        set_wallpaper(WALLPAPER_DIR "/mountain-moon.png"); break;
-    case ACT_WP_LIGHT:
-        set_wallpaper(WALLPAPER_DIR "/lighthouse.png"); break;
+    case ACT_WP_LIGHT: {
+        const char *name = a == ACT_WP_LOCO ? "steam-locomotive.png"
+                         : a == ACT_WP_MOON ? "mountain-moon.png"
+                                            : "lighthouse.png";
+        char path[512], pref[512];
+        snprintf(path, sizeof path, "%s/%s", WALLPAPER_DIR, name);
+        set_wallpaper(path);
+        wallpaper_pref_path(pref, sizeof pref);
+        FILE *f = fopen(pref, "w");
+        if (f) { fprintf(f, "%s\n", name); fclose(f); }
+        struct stat st;
+        if (stat(pref, &st) == 0)
+            wallpaper_mtime = st.st_mtime;
+        break; }
     case ACT_HOTSPOT_ON: {
         const char *const cmd[] = { "/usr/local/bin/34os-hotspot", "on", NULL };
         spawn(cmd); break; }
@@ -671,7 +746,7 @@ static void focus_client(Client *c);
 /* ------------------------------------------------------------------ */
 
 enum { GLYPH_BROWSER, GLYPH_FILES, GLYPH_TERMINAL, GLYPH_WRITER,
-       GLYPH_CALC };
+       GLYPH_CALC, GLYPH_INSTALLER, GLYPH_SETTINGS };
 
 typedef struct {
     const char *label;       /* same wording as the start menu */
@@ -680,18 +755,58 @@ typedef struct {
     int glyph;               /* primitive fallback motif       */
 } DeskItem;
 
-static const DeskItem desk_items[] = {
+static const DeskItem desk_items_all[] = {
     { "Firefox",        "firefox.png",  ACT_BROWSER,  GLYPH_BROWSER  },
     { "書庫",           "files.png",    ACT_FILES,    GLYPH_FILES    },
     { "ターミナル",     "terminal.png", ACT_TERMINAL, GLYPH_TERMINAL },
     { "タイプライター", "writer.png",   ACT_WRITER,   GLYPH_WRITER   },
     { "電卓",           "calc.png",     ACT_CALC,     GLYPH_CALC     },
+    { "設定",           "settings.png",  ACT_SETTINGS,  GLYPH_SETTINGS  },
+    { "インストーラー", "installer.png", ACT_INSTALLER, GLYPH_INSTALLER },
 };
-#define DESK_COUNT ((int)(sizeof desk_items / sizeof desk_items[0]))
+#define DESK_ALL_COUNT ((int)(sizeof desk_items_all / sizeof desk_items_all[0]))
+
+/* Launchers whose program is not installed are hidden, so a form
+ * that removed an app (GUI-only install purges sakura) does not
+ * leave dead icons/menu entries behind. The filtered lists are
+ * built once at startup by init_launchers(); everything below
+ * (desktop column, start menu) uses only the filtered lists. */
+static DeskItem desk_items[DESK_ALL_COUNT];
+static int desk_count = 0;
+
+static Bool action_available(enum Action a)
+{
+    switch (a) {
+    case ACT_BROWSER:      return access("/usr/local/bin/browser", X_OK) == 0;
+    case ACT_FILES:
+    case ACT_WALLPAPER_DIR:return access("/usr/bin/pcmanfm", X_OK) == 0;
+    case ACT_TERMINAL:     return access("/usr/bin/sakura", X_OK) == 0;
+    case ACT_WRITER:       return access("/usr/local/bin/34os-typewriter", X_OK) == 0;
+    case ACT_CALC:         return access("/usr/bin/galculator", X_OK) == 0;
+    case ACT_SETTINGS:     return access("/usr/local/bin/34os-settings", X_OK) == 0;
+    case ACT_INSTALLER:    /* runs install34 inside sakura */
+        return access("/usr/bin/sakura", X_OK) == 0
+            && access("/usr/local/bin/install34", X_OK) == 0;
+    default:               return True;
+    }
+}
+
+static void init_launchers(void)
+{
+    size_t i;
+    main_menu_count = 0;
+    for (i = 0; i < MAIN_MENU_ALL_COUNT; i++)
+        if (action_available(main_menu_all[i].action))
+            main_menu[main_menu_count++] = main_menu_all[i];
+    desk_count = 0;
+    for (i = 0; i < (size_t)DESK_ALL_COUNT; i++)
+        if (action_available(desk_items_all[i].action))
+            desk_items[desk_count++] = desk_items_all[i];
+}
 
 #ifdef HAVE_IMLIB2
-static Pixmap desk_pix[sizeof desk_items / sizeof desk_items[0]];
-static Pixmap desk_mask[sizeof desk_items / sizeof desk_items[0]];
+static Pixmap desk_pix[sizeof desk_items_all / sizeof desk_items_all[0]];
+static Pixmap desk_mask[sizeof desk_items_all / sizeof desk_items_all[0]];
 #endif
 
 /* Load the icon PNGs and render each into a DESK_ICON_SZ pixmap +
@@ -708,7 +823,7 @@ static void load_desk_icons(void)
     imlib_context_set_display(dpy);
     imlib_context_set_visual(DefaultVisual(dpy, scr));
     imlib_context_set_colormap(DefaultColormap(dpy, scr));
-    for (i = 0; i < DESK_COUNT; i++) {
+    for (i = 0; i < desk_count; i++) {
         char path[512];
         Imlib_Image img;
         desk_pix[i] = 0;
@@ -785,6 +900,25 @@ static void draw_glyph(int glyph, int x, int y)
                 XFillRectangle(dpy, desk_win, gc,
                                x + 17 + kx * 6, y + 23 + ky * 6, 3, 3);
         break; }
+    case GLYPH_INSTALLER: { /* down arrow into a tray */
+        XDrawLine(dpy, desk_win, gc, x + 24, y + 5, x + 24, y + 28);
+        XDrawLine(dpy, desk_win, gc, x + 14, y + 19, x + 24, y + 29);
+        XDrawLine(dpy, desk_win, gc, x + 34, y + 19, x + 24, y + 29);
+        XDrawLine(dpy, desk_win, gc, x + 7, y + 34, x + 7, y + 42);
+        XDrawLine(dpy, desk_win, gc, x + 7, y + 42, x + 41, y + 42);
+        XDrawLine(dpy, desk_win, gc, x + 41, y + 42, x + 41, y + 34);
+        break; }
+    case GLYPH_SETTINGS: {  /* gear: ring, hub, 8 spokes */
+        static const int spokes[8][4] = {
+            {24,4,24,12},{24,36,24,44},{4,24,12,24},{36,24,44,24},
+            {10,10,16,16},{32,32,38,38},{38,10,32,16},{16,32,10,38} };
+        int i;
+        for (i = 0; i < 8; i++)
+            XDrawLine(dpy, desk_win, gc, x + spokes[i][0], y + spokes[i][1],
+                      x + spokes[i][2], y + spokes[i][3]);
+        XDrawArc(dpy, desk_win, gc, x + 10, y + 10, 28, 28, 0, 360 * 64);
+        XDrawArc(dpy, desk_win, gc, x + 19, y + 19, 10, 10, 0, 360 * 64);
+        break; }
     default:
         break;
     }
@@ -797,7 +931,7 @@ static void draw_desktop(void)
     if (!desk_win) return;
     /* Repaint the ParentRelative background (the wallpaper). */
     XClearWindow(dpy, desk_win);
-    for (i = 0; i < DESK_COUNT; i++) {
+    for (i = 0; i < desk_count; i++) {
         int cy = DESK_TOP_PAD + i * DESK_CELL_H;
         int ix = (DESK_W - DESK_ICON_SZ) / 2;
         const char *label = desk_items[i].label;
@@ -841,7 +975,7 @@ static void draw_desktop(void)
 static void create_desktop(void)
 {
     XSetWindowAttributes attr;
-    int h = DESK_TOP_PAD + DESK_COUNT * DESK_CELL_H + 8;
+    int h = DESK_TOP_PAD + desk_count * DESK_CELL_H + 8;
     if (h > sh - PANEL_H) h = sh - PANEL_H;
     attr.override_redirect = True;
     attr.background_pixmap = ParentRelative;
@@ -865,7 +999,7 @@ static void desk_click(int y, unsigned long when)
     int idx = -1;
     if (y >= DESK_TOP_PAD - 6)
         idx = (y - (DESK_TOP_PAD - 6)) / DESK_CELL_H;
-    if (idx < 0 || idx >= DESK_COUNT) idx = -1;
+    if (idx < 0 || idx >= desk_count) idx = -1;
     if (idx >= 0 && idx == desk_last_idx
         && when - desk_last_time <= DESK_DBLCLICK_MS) {
         enum Action a = desk_items[idx].action;
@@ -1020,11 +1154,20 @@ static void draw_frame(Client *c)
 static void focus_client(Client *c)
 {
     Client *old = focused;
-    if (focused == c) { if (c) XRaiseWindow(dpy, c->frame); return; }
+    /* v2.1f: raising a frame must not bury the panel under it.
+     * Fullscreen windows stay above the panel on purpose. */
+    if (focused == c) {
+        if (c) {
+            XRaiseWindow(dpy, c->frame);
+            if (!c->fullscreen) XRaiseWindow(dpy, panel);
+        }
+        return;
+    }
     focused = c;
     if (old) draw_frame(old);
     if (c) {
         XRaiseWindow(dpy, c->frame);
+        if (!c->fullscreen) XRaiseWindow(dpy, panel);
         XSetInputFocus(dpy, c->win, RevertToParent, CurrentTime);
         XChangeProperty(dpy, root, xa_net_active_window, XA_WINDOW, 32,
                         PropModeReplace, (unsigned char *)&c->win, 1);
@@ -1201,6 +1344,14 @@ static void manage(Window w)
             c->y = (sh - PANEL_H - frame_h(c)) / 2;
         }
     }
+    /* v2.1f: cap a new window's height to the work area, so a tall
+     * client can never start out running under the panel.
+     * Fullscreen and maximised windows manage their own geometry. */
+    if (!c->fullscreen && !c->maximized) {
+        int max_h = sh - PANEL_H - TITLE_H - BORDER_W;
+        if (max_h < 1) max_h = 1;
+        if (c->h > max_h) c->h = max_h;
+    }
     /* Keep the frame on the screen and above the panel. */
     if (c->x < 0) c->x = 0;
     if (c->y < 0) c->y = 0;
@@ -1224,6 +1375,18 @@ static void manage(Window w)
                 ButtonPressMask, GrabModeSync, GrabModeAsync, None, None);
 
     XAddToSaveSet(dpy, w);
+    /* Adopting an already-mapped window (startup scan / 1 s tick):
+     * XReparentWindow unmaps and remaps it, which queues an
+     * UnmapNotify for w. We selected StructureNotifyMask on w
+     * above, so without this guard handle_unmap_notify() mistakes
+     * our own reparent for a withdrawal and unmanages the window
+     * straight back to the root -- the automatic live-USB warning
+     * gxmessage, mapped before the WM finished starting, was
+     * adopted and dropped every tick and never showed framed
+     * (QEMU v2.1j/v2.1k). A window that arrives via MapRequest is
+     * still unmapped here and generates no such event. */
+    if (attr.map_state == IsViewable)
+        c->ignore_unmap = 1;
     XReparentWindow(dpy, w, c->frame, BORDER_W, TITLE_H);
     XMapWindow(dpy, c->frame);
     XMapWindow(dpy, w);
@@ -1568,11 +1731,11 @@ static void refresh_indicators(Bool force)
     time_t now = time(NULL);
     ind_battery = read_battery();
     ind_net_up = read_network(&ind_wifi);
-    if (force || now - last_nm >= 2) {    /* nmcli is a subprocess */
+    if (force || now - last_nm >= 15) {   /* nmcli is a subprocess; popen blocks the event loop, keep it rare (v2.1k) */
         read_nm_state();
         last_nm = now;
     }
-    if (force || now - last_vol >= 5) {   /* amixer is a subprocess */
+    if (force || now - last_vol >= 15) {  /* amixer is a subprocess; popen blocks the event loop, keep it rare (v2.1k) */
         ind_volume = read_volume();
         last_vol = now;
     }
@@ -1838,7 +2001,7 @@ static void close_menu(void)
 static void draw_menu(void)
 {
     GC gc = DefaultGC(dpy, scr);
-    int i, count = (int)MAIN_MENU_COUNT;
+    int i, count = main_menu_count;
     if (!menu_win) return;
     XSetForeground(dpy, gc, px_menu_bg);
     XFillRectangle(dpy, menu_win, gc, 0, 0, MENU_W, count * MENU_ITEM_H);
@@ -1914,7 +2077,7 @@ static void open_submenu(int parent)
 static void open_menu(void)
 {
     XSetWindowAttributes attr;
-    int h = (int)MAIN_MENU_COUNT * MENU_ITEM_H;
+    int h = main_menu_count * MENU_ITEM_H;
     if (menu_win) return;
     if (vol_win) close_vol_popup();
     menu_y = sh - PANEL_H - h;
@@ -1942,7 +2105,7 @@ static void open_menu(void)
 
 static void menu_motion(int xr, int yr)
 {
-    int mh = (int)MAIN_MENU_COUNT * MENU_ITEM_H;
+    int mh = main_menu_count * MENU_ITEM_H;
     if (xr >= 0 && xr < MENU_W && yr >= menu_y && yr < menu_y + mh) {
         int idx = (yr - menu_y) / MENU_ITEM_H;
         if (idx != menu_hover) {
@@ -1968,7 +2131,7 @@ static void menu_motion(int xr, int yr)
 
 static void menu_click(int xr, int yr, int button)
 {
-    int mh = (int)MAIN_MENU_COUNT * MENU_ITEM_H;
+    int mh = main_menu_count * MENU_ITEM_H;
     if (button != Button1) return;
     if (submenu_win && xr >= submenu_x && xr < submenu_x + MENU_W
         && yr >= submenu_y && yr < submenu_y + submenu_count * MENU_ITEM_H) {
@@ -2263,7 +2426,16 @@ static void handle_motion(XMotionEvent *e)
         if (c->y > sh - PANEL_H - TITLE_H) c->y = sh - PANEL_H - TITLE_H;
         if (c->x < -(frame_w(c) - 60)) c->x = -(frame_w(c) - 60);
         if (c->x > sw - 60) c->x = sw - 60;
-        XMoveWindow(dpy, c->frame, c->x, c->y);
+        /* v2.1f: a dragged window is re-applied through the same
+         * geometry path as a resize, so an already over-tall frame
+         * is capped back above the panel instead of staying under
+         * it. (XMoveWindow moved the frame only.) */
+        if (!c->fullscreen && !c->maximized) {
+            int max_h = sh - PANEL_H - TITLE_H - BORDER_W;
+            if (max_h < 1) max_h = 1;
+            if (c->h > max_h) c->h = max_h;
+        }
+        apply_geometry(c);
     } else if (drag.mode == 2) {
         minw = c->min_w > MIN_W ? c->min_w : MIN_W;
         minh = c->min_h > MIN_H ? c->min_h : MIN_H;
@@ -2271,6 +2443,13 @@ static void handle_motion(XMotionEvent *e)
         c->h = drag.orig_h + dy;
         if (c->w < minw) c->w = minw;
         if (c->h < minh) c->h = minh;
+        /* v2.1f: dragging the grip down must not push the frame
+         * under the panel. */
+        if (!c->fullscreen && !c->maximized) {
+            int max_h = sh - PANEL_H - TITLE_H - BORDER_W;
+            if (max_h < 1) max_h = 1;
+            if (c->h > max_h) c->h = max_h;
+        }
         apply_geometry(c);
     }
 }
@@ -2356,6 +2535,13 @@ static void handle_configure_request(XConfigureRequestEvent *e)
             minh = c->min_h > MIN_H ? c->min_h : MIN_H;
             if (c->w < minw) c->w = minw;
             if (c->h < minh) c->h = minh;
+            /* v2.1f: a client asking for a tall geometry must not
+             * end up under the panel (this is how Firefox did it). */
+            {
+                int max_h = sh - PANEL_H - TITLE_H - BORDER_W;
+                if (max_h < 1) max_h = 1;
+                if (c->h > max_h) c->h = max_h;
+            }
             if (c->y < 0) c->y = 0;
             apply_geometry(c);
             draw_frame(c);
@@ -2377,6 +2563,15 @@ static void handle_unmap_notify(XUnmapEvent *e)
 {
     Client *c;
     TrayIcon *t;
+    /* The server reports one unmap twice to us: once with
+     * event == window (StructureNotifyMask, which we select on
+     * every client/desktop/tray window we track) and once with
+     * event == parent (SubstructureNotifyMask on the root/frame/
+     * panel). Acting on both copies breaks the reparent guard in
+     * manage(): the first copy consumed ignore_unmap and the
+     * second still unmanaged the adopted window. Only the
+     * window's own copy is authoritative here. */
+    if (e->event != e->window) return;
     if (remove_desktop(e->window)) return;   /* desktop layer went away */
     t = find_tray_icon(e->window);
     if (t) {                                 /* icon hid itself */
@@ -2385,6 +2580,10 @@ static void handle_unmap_notify(XUnmapEvent *e)
     }
     c = find_client(e->window);
     if (!c || e->window != c->win) return;
+    if (c->ignore_unmap > 0) {      /* our own reparent in manage() */
+        c->ignore_unmap--;
+        return;
+    }
     if (c->iconic) return;          /* our own iconify() did this */
     if (drag.c == c) { drag.c = NULL; drag.mode = 0; }
     unmanage(c, True);              /* client withdrew its window */
@@ -2519,7 +2718,11 @@ static void dispatch(XEvent *ev)
         handle_motion(&ev->xmotion);
         break;
     case KeyPress:
-        if (XLookupKeysym(&ev->xkey, 0) == XK_Escape) {
+        /* v2.1f: Print key takes a screenshot in the Astro session,
+         * the same as in the Fluxbox session. */
+        if (XLookupKeysym(&ev->xkey, 0) == XK_Print)
+            take_screenshot();
+        else if (XLookupKeysym(&ev->xkey, 0) == XK_Escape) {
             if (menu_win) close_menu();
             else if (vol_win) close_vol_popup();
         }
@@ -2544,6 +2747,32 @@ static void dispatch(XEvent *ev)
     }
 }
 
+/* Adopt root windows that are already viewable but unmanaged.
+ * Only viewable windows qualify (see the startup adoption note in
+ * main): withdrawn tray/helper windows must stay invisible, and
+ * manage() itself refuses override-redirect and _XEMBED_INFO
+ * windows. Run at startup and once a second from the event loop
+ * tick (v2.1k) so a window whose MapRequest raced WM startup --
+ * the automatic USB warning gxmessage was seen created but
+ * unmanaged and unmapped in QEMU -- is picked up instead of
+ * being lost forever. */
+static void adopt_viewable_windows(void)
+{
+    Window tree_root, tree_parent, *kids = NULL;
+    unsigned int nkids = 0, i;
+    if (XQueryTree(dpy, root, &tree_root, &tree_parent, &kids, &nkids)) {
+        for (i = 0; i < nkids; i++) {
+            XWindowAttributes attr;
+            if (!find_client(kids[i])
+                && XGetWindowAttributes(dpy, kids[i], &attr)
+                && attr.map_state == IsViewable
+                && !attr.override_redirect)
+                manage(kids[i]);
+        }
+        if (kids) XFree(kids);
+    }
+}
+
 static void event_loop(void)
 {
     while (running) {
@@ -2562,7 +2791,15 @@ static void event_loop(void)
             tv.tv_sec = 1;
             tv.tv_usec = 0;
             if (select(fd + 1, &fds, NULL, NULL, &tv) == 0) {
-                /* 1 s tick: clock + indicators */
+                /* 1 s tick: clock + indicators, plus adoption of
+                 * any viewable window we somehow missed. */
+                adopt_viewable_windows();
+                if (read_wallpaper_pref()) {
+                    char wp[512];
+                    snprintf(wp, sizeof wp, "%s/%s", WALLPAPER_DIR,
+                             current_wallpaper);
+                    set_wallpaper(wp);
+                }
                 refresh_indicators(False);
                 draw_panel();
             }
@@ -2600,13 +2837,15 @@ static XftFont *open_ui_font(int size, Bool bold)
 
 int main(void)
 {
-    Window tree_root, tree_parent, *kids;
-    unsigned int nkids, i;
     unsigned long one = 1, zero = 0;
     Atom supported[24];
     int nsup = 0;
 
     signal(SIGCHLD, SIG_IGN);   /* spawned children reap themselves */
+    /* SIGTERM is how gocli ends the session: exit cleanly (0)
+     * so .xinitrc does not mistake it for a crash. */
+    signal(SIGTERM, on_sigterm);
+    init_launchers();  /* hide launchers for uninstalled apps */
 
     dpy = XOpenDisplay(NULL);
     if (!dpy) {
@@ -2704,11 +2943,33 @@ int main(void)
 
     create_panel();
     tray_init();
-    set_wallpaper(WALLPAPER_DEFAULT);
+    read_wallpaper_pref();
+    {
+        char wp[512];
+        snprintf(wp, sizeof wp, "%s/%s", WALLPAPER_DIR,
+                 current_wallpaper);
+        set_wallpaper(wp);
+    }
     create_desktop();
 
     XSelectInput(dpy, root, SubstructureRedirectMask
                  | SubstructureNotifyMask | ButtonPressMask);
+
+    /* v2.1f: grab Print on the root so the screenshot key reaches
+     * the WM in the Astro session. One grab per lock combination,
+     * so Caps/Num Lock held down does not swallow the key. */
+    {
+        static const unsigned int lockmods[] = {
+            0, LockMask, Mod2Mask, LockMask | Mod2Mask
+        };
+        KeyCode print_code = XKeysymToKeycode(dpy, XK_Print);
+        if (print_code) {
+            size_t k;
+            for (k = 0; k < sizeof lockmods / sizeof lockmods[0]; k++)
+                XGrabKey(dpy, print_code, lockmods[k], root, True,
+                         GrabModeAsync, GrabModeAsync);
+        }
+    }
 
     /* Publish the EWMH atoms we honour. */
     supported[nsup++] = xa_net_supported;
@@ -2729,8 +2990,8 @@ int main(void)
     supported[nsup++] = xa_net_wm_window_type;
     supported[nsup++] = xa_net_wm_window_type_desktop;
     supported[nsup++] = xa_net_wm_strut_partial;
-    XChangeProperty(dpy, root, xa_net_supported, XA_ATOM, 32,
-                    PropModeReplace, (unsigned char *)supported, nsup);
+    /* _NET_SUPPORTED itself is published after the adoption scan,
+     * just before event_loop() (v2.1k, see below). */
     XChangeProperty(dpy, root, xa_net_number_of_desktops, XA_CARDINAL, 32,
                     PropModeReplace, (unsigned char *)&one, 1);
     XChangeProperty(dpy, root, xa_net_current_desktop, XA_CARDINAL, 32,
@@ -2749,18 +3010,19 @@ int main(void)
      * helper windows into labelled task buttons on real hardware.
      * A withdrawn window that wants to appear later sends a
      * MapRequest and is managed at that point. */
-    kids = NULL;
-    nkids = 0;
-    if (XQueryTree(dpy, root, &tree_root, &tree_parent, &kids, &nkids)) {
-        for (i = 0; i < nkids; i++) {
-            XWindowAttributes attr;
-            if (XGetWindowAttributes(dpy, kids[i], &attr)
-                && attr.map_state == IsViewable)
-                manage(kids[i]);
-        }
-        if (kids) XFree(kids);
-    }
+    adopt_viewable_windows();
     draw_panel();
+
+    /* v2.1k: publish _NET_SUPPORTED only now, after the adoption
+     * scan, right before the event loop. notice-watch waits for
+     * this property before showing the live-USB warning; when it
+     * was published before the scan, the warning gxmessage could
+     * map into the startup gap and end up created but unmanaged
+     * and unmapped (QEMU, v2.1i/v2.1j). Publishing here means
+     * "the WM is actually managing windows now". */
+    XChangeProperty(dpy, root, xa_net_supported, XA_ATOM, 32,
+                    PropModeReplace, (unsigned char *)supported, nsup);
+    XFlush(dpy);
 
     event_loop();
 
