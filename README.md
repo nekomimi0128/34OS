@@ -57,7 +57,7 @@
 ## 既知の問題
 
 - 実機によってはUSBを抜いても停止画面が出ない場合がある（対策中）
-- Intel Wi-Fi搭載機では、firmware実体はISO内にあるものの、カーネルが探す /lib/firmware/ 直下のリンクが欠けているため、Wi-Fi機器が認識されない場合がある（次版でリンクを戻して対策予定）。当面、/lib/firmware/intel/iwlwifi/ にある対応する iwlwifi-*.ucode.zst を /lib/firmware/ 直下へコピーして iwlwifi を再読み込みすると、Let's note CF-S8（iwlwifi-5000-5.ucode.zst）ではWi-Fi機器として認識されることが実機で確認できている（SSID一覧・接続は確認中）。Wi-Fiドングルの一部でもfirmwareが不足する場合がある（対策中）
+- 正式版v2.2では、Intel Wi-Fi搭載機でWi-Fi機器が認識されない場合があります（回避手順は下記）。直下リンクを戻し、`wifi` コマンドによる接続案内を加えたv2.3dをPre-releaseとして公開しています。Wi-Fiで困っている方は、正式版ではない点にご注意のうえ、そちらもお試しください。CF-S8でのSSID一覧・接続確認は継続中です。回避手順: /lib/firmware/intel/iwlwifi/ にある対応する iwlwifi-*.ucode.zst を /lib/firmware/ 直下へコピーして iwlwifi を再読み込みすると、Let's note CF-S8（iwlwifi-5000-5.ucode.zst）ではWi-Fi機器として認識されることが実機で確認できている。Wi-Fiドングルの一部でもfirmwareが不足する場合がある（対策中）
 - NTPが動かず時計の手動設定が必要な場合がある（対策中）
 
 不具合報告は [Issue](https://github.com/nekomimi0128/34OS/issues) へ。機種名があると助かる。
